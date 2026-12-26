@@ -2,26 +2,40 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>3D Тренажер сортировки ВБ (1–54)</title>
 <style>
-  * { box-sizing: border-box; user-select: none; }
-  body {
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
     margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
     overflow: hidden;
     background: #111113;
     font-family: 'Segoe UI', Tahoma, sans-serif;
     color: #f4f4f5;
+    touch-action: none;
   }
-  canvas { display: block; width: 100vw; height: 100dvh; }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
 
   /* Прицел в центре экрана */
   #crosshair {
     position: fixed;
     top: 50%;
     left: 50%;
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     transform: translate(-50%, -50%);
     pointer-events: none;
     z-index: 10;
@@ -29,35 +43,36 @@
   #crosshair::before, #crosshair::after {
     content: '';
     position: absolute;
-    background: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.9);
     border-radius: 2px;
   }
-  #crosshair::before { top: 6px; left: 0; width: 14px; height: 2px; }
-  #crosshair::after { left: 6px; top: 0; width: 2px; height: 14px; }
+  #crosshair::before { top: 7px; left: 0; width: 16px; height: 2px; }
+  #crosshair::after { left: 7px; top: 0; width: 2px; height: 16px; }
   #crosshair.hover-box::before, #crosshair.hover-box::after {
     background: #fde047;
-    box-shadow: 0 0 6px #fde047;
+    box-shadow: 0 0 8px #fde047;
   }
 
-  /* Верхний HUD с целью и таймером */
+  /* Верхний HUD с целью и таймером (ПК по умолчанию) */
   #hud {
     position: fixed;
-    top: 16px;
+    top: max(12px, env(safe-area-inset-top));
     left: 50%;
     transform: translateX(-50%);
     display: flex;
     gap: 16px;
     align-items: center;
-    background: rgba(24, 24, 27, 0.88);
+    background: rgba(24, 24, 27, 0.9);
     border: 2px solid #eab308;
     padding: 10px 22px;
     border-radius: 14px;
     z-index: 15;
     backdrop-filter: blur(6px);
     box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+    white-space: nowrap;
   }
   .hud-target {
-    font-size: 26px;
+    font-size: 24px;
     font-weight: 800;
     color: #fde047;
   }
@@ -77,7 +92,7 @@
     top: calc(50% + 22px);
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(0, 0, 0, 0.75);
+    background: rgba(0, 0, 0, 0.78);
     padding: 4px 12px;
     border-radius: 8px;
     font-size: 14px;
@@ -86,6 +101,7 @@
     pointer-events: none;
     display: none;
     z-index: 10;
+    white-space: nowrap;
   }
 
   /* Вспышка попадания/ошибки */
@@ -102,51 +118,67 @@
   #overlay {
     position: fixed;
     inset: 0;
-    background: rgba(15, 15, 18, 0.88);
+    background: rgba(15, 15, 18, 0.92);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     z-index: 30;
     text-align: center;
-    padding: 20px;
+    padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
+    overflow-y: auto;
   }
-  #overlay h1 { color: #a855f7; font-size: 32px; margin-bottom: 10px; }
-  #overlay p { color: #d4d4d8; max-width: 520px; line-height: 1.5; margin-bottom: 22px; font-size: 16px; }
+  #overlay h1 {
+    color: #a855f7;
+    font-size: clamp(20px, 4.5vw, 32px);
+    margin: 0 0 10px 0;
+  }
+  #overlay p {
+    color: #d4d4d8;
+    max-width: 540px;
+    line-height: 1.45;
+    margin: 0 0 18px 0;
+    font-size: clamp(13px, 3.2vw, 16px);
+  }
   .btn-start {
     background: #9333ea;
     color: white;
     border: none;
-    padding: 14px 32px;
-    font-size: 18px;
+    padding: 13px 30px;
+    font-size: clamp(15px, 3.6vw, 18px);
     font-weight: bold;
     border-radius: 12px;
     cursor: pointer;
-    box-shadow: 0 4px 15px rgba(147, 51, 234, 0.4);
+    box-shadow: 0 4px 15px rgba(147, 51, 234, 0.45);
+    flex-shrink: 0;
   }
   .btn-start:hover { background: #7e22ce; }
   .controls-info {
-    margin-top: 20px;
-    font-size: 13px;
+    margin-top: 16px;
+    font-size: clamp(11px, 2.6vw, 13px);
     color: #a1a1aa;
     background: #27272a;
-    padding: 10px 18px;
+    padding: 10px 16px;
     border-radius: 10px;
+    max-width: 560px;
+    line-height: 1.45;
   }
 
-  /* Кнопка слепого режима в углу */
+  /* Кнопка слепого режима */
   #blindToggle {
     position: fixed;
-    bottom: 16px;
-    right: 16px;
-    background: rgba(39, 39, 42, 0.85);
+    bottom: max(16px, env(safe-area-inset-bottom));
+    right: max(16px, env(safe-area-inset-right));
+    background: rgba(39, 39, 42, 0.88);
     color: #f4f4f5;
     border: 1px solid #52525b;
     padding: 8px 14px;
     border-radius: 10px;
     font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
     z-index: 20;
+    backdrop-filter: blur(4px);
   }
 
   /* Сенсорное управление для телефона */
@@ -159,46 +191,139 @@
   }
   #joystickZone {
     position: absolute;
-    bottom: 24px;
-    left: 24px;
-    width: 120px;
-    height: 120px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 2px solid rgba(255, 255, 255, 0.25);
+    bottom: max(18px, env(safe-area-inset-bottom));
+    left: max(18px, env(safe-area-inset-left));
+    width: 112px;
+    height: 112px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 2px solid rgba(255, 255, 255, 0.28);
     border-radius: 50%;
     pointer-events: auto;
     touch-action: none;
   }
   #joystickKnob {
     position: absolute;
-    top: 35px;
-    left: 35px;
-    width: 46px;
-    height: 46px;
-    background: rgba(168, 85, 247, 0.75);
+    top: 33px;
+    left: 33px;
+    width: 42px;
+    height: 42px;
+    background: rgba(168, 85, 247, 0.85);
     border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
   }
   #throwBtnMobile {
     position: absolute;
-    bottom: 34px;
-    right: 24px;
-    width: 96px;
-    height: 96px;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    right: max(20px, env(safe-area-inset-right));
+    width: 90px;
+    height: 90px;
     border-radius: 50%;
-    background: rgba(234, 179, 8, 0.85);
+    background: rgba(234, 179, 8, 0.9);
     color: #18181b;
     font-weight: 900;
-    font-size: 15px;
+    font-size: 14px;
     border: 3px solid #fef08a;
     pointer-events: auto;
     touch-action: none;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
   }
-  @media (pointer: coarse) {
+  #throwBtnMobile:active {
+    transform: scale(0.93);
+    background: #fde047;
+  }
+
+  /* Адаптив для сенсорных экранов (портрет) */
+  @media (pointer: coarse) and (orientation: portrait) {
     #mobileControls { display: block; }
-    #blindToggle { bottom: auto; top: 82px; right: 12px; }
-    #hud { top: 10px; padding: 8px 14px; gap: 10px; width: 95vw; justify-content: space-around; }
-    .hud-target { font-size: 20px; }
-    .hud-block { font-size: 12px; padding-left: 8px; }
+    #hud {
+      top: max(8px, env(safe-area-inset-top));
+      width: 95vw;
+      padding: 8px 10px;
+      gap: 6px;
+      justify-content: space-between;
+      border-radius: 12px;
+    }
+    .hud-target { font-size: 17px; }
+    .hud-block {
+      font-size: 11px;
+      padding-left: 6px;
+    }
+    #blindToggle {
+      top: calc(max(8px, env(safe-area-inset-top)) + 48px);
+      bottom: auto;
+      right: 2.5vw;
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+  }
+
+  /* Адаптив для сенсорных экранов (горизонтальный / альбомный режим) */
+  @media (pointer: coarse) and (orientation: landscape) {
+    #mobileControls { display: block; }
+    #hud {
+      top: max(6px, env(safe-area-inset-top));
+      width: auto;
+      max-width: 94vw;
+      padding: 6px 14px;
+      gap: 12px;
+      border-radius: 10px;
+      border-width: 1.5px;
+    }
+    .hud-target { font-size: 18px; }
+    .hud-block {
+      font-size: 12px;
+      padding-left: 10px;
+    }
+    #blindToggle {
+      top: max(6px, env(safe-area-inset-top));
+      bottom: auto;
+      right: max(10px, env(safe-area-inset-right));
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 8px;
+    }
+    #joystickZone {
+      width: 96px;
+      height: 96px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: max(16px, env(safe-area-inset-left));
+    }
+    #joystickKnob {
+      top: 27px;
+      left: 27px;
+      width: 38px;
+      height: 38px;
+    }
+    #throwBtnMobile {
+      width: 78px;
+      height: 78px;
+      font-size: 13px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      right: max(18px, env(safe-area-inset-right));
+    }
+    /* Компактный стартовый экран в альбомной ориентации */
+    #overlay {
+      padding: 10px 24px;
+    }
+    #overlay h1 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+    #overlay p {
+      font-size: 13px;
+      margin-bottom: 10px;
+      max-width: 620px;
+    }
+    .btn-start {
+      padding: 10px 24px;
+      font-size: 15px;
+    }
+    .controls-info {
+      margin-top: 10px;
+      padding: 7px 14px;
+      font-size: 11px;
+      max-width: 640px;
+    }
   }
 </style>
 </head>
@@ -216,7 +341,7 @@
     <div class="hud-block">Очки: <span id="scoreText">0</span> | Ошибки: <span class="err" id="errText">0</span></div>
   </div>
 
-  <button id="blindToggle" onclick="toggleBlind(event)">Номера на коробках: ВКЛ (B)</button>
+  <button id="blindToggle" onclick="toggleBlind(event)">Номера: ВКЛ</button>
 
   <!-- Мобильное управление -->
   <div id="mobileControls">
@@ -224,7 +349,7 @@
     <button id="throwBtnMobile">КИНУТЬ</button>
   </div>
 
-  <!-- Стартовое окно -->
+  <!-- Стартовый окно -->
   <div id="overlay">
     <h1>3D Склад ВБ: Квадрат сортировки (1–54)</h1>
     <p>Вы стоите внутри П-образного квадрата из 6 стеллажей (слева 1–18, по центру 19–36, справа 37–54). Наводите прицел на нужную коробку и бросайте товар!</p>
@@ -245,7 +370,7 @@
   scene.fog = new THREE.Fog(0x18181b, 12, 32);
 
   const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 1.65, 2.2); // Рост человека ~1.65м, стоит чуть ближе ко входу в П-квадрат
+  camera.position.set(0, 1.65, 2.2);
   camera.rotation.order = 'YXZ';
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -254,8 +379,24 @@
   renderer.shadowMap.enabled = true;
   document.body.appendChild(renderer.domElement);
 
+  // Адаптивный угол обзора (FOV) для телефона в портрете и альбоме
+  function updateCameraFOV() {
+    const aspect = window.innerWidth / window.innerHeight;
+    camera.aspect = aspect;
+    if (aspect < 1) {
+      // Вертикальный экран телефона — расширяем угол обзора по вертикали, чтобы видеть весь стеллаж целиком
+      camera.fov = 88;
+    } else {
+      // Горизонтальный экран (ПК или телефон в альбоме)
+      camera.fov = 72;
+    }
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  updateCameraFOV();
+
   // --- ОСВЕЩЕНИЕ СКЛАДА ---
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
   scene.add(ambientLight);
 
   const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.75);
@@ -267,7 +408,7 @@
   pointLight.position.set(0, 3.2, -0.5);
   scene.add(pointLight);
 
-  // --- ПОЛ И СТЕНЫ СКЛАДА ---
+  // --- ПОЛ СКЛАДА ---
   const floorGeo = new THREE.PlaneGeometry(24, 24);
   const floorMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.85 });
   const floor = new THREE.Mesh(floorGeo, floorMat);
@@ -281,7 +422,7 @@
 
   // --- ГЕНЕРАЦИЯ ТЕКСТУР ДЛЯ КОРОБОК С НОМЕРАМИ ---
   let blindMode = false;
-  const boxMeshes = []; // Все 54 коробки для Raycaster
+  const boxMeshes = [];
 
   function createBoxTexture(number, hideNum = false, state = 'normal') {
     const canvas = document.createElement('canvas');
@@ -289,29 +430,24 @@
     canvas.height = 256;
     const ctx = canvas.getContext('2d');
 
-    // Цвет картона / подсветка попадания
     if (state === 'correct') ctx.fillStyle = '#16a34a';
     else if (state === 'wrong') ctx.fillStyle = '#dc2626';
-    else ctx.fillStyle = '#b48352'; // реалистичный крафтовый картон
+    else ctx.fillStyle = '#b48352';
     ctx.fillRect(0, 0, 256, 256);
 
-    // Рамка коробки
     ctx.strokeStyle = '#78502b';
     ctx.lineWidth = 14;
     ctx.strokeRect(7, 7, 242, 242);
 
-    // Полоса скотча сверху
     ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.fillRect(0, 14, 256, 24);
 
-    // Фиолетовая этикетка ВБ
     ctx.fillStyle = '#7e22ce';
     ctx.fillRect(48, 68, 160, 120);
     ctx.strokeStyle = '#f3e8ff';
     ctx.lineWidth = 4;
     ctx.strokeRect(48, 68, 160, 120);
 
-    // Номер коробки
     if (!hideNum || state !== 'normal') {
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 76px Arial';
@@ -326,8 +462,7 @@
       ctx.fillText('?', 128, 130);
     }
 
-    const tex = new THREE.CanvasTexture(canvas);
-    return tex;
+    return new THREE.CanvasTexture(canvas);
   }
 
   // --- ПОСТРОЕНИЕ 3D СТЕЛЛАЖА И 9 КОРОБОК ---
@@ -344,7 +479,6 @@
     const depth = 0.65;
     const startNum = rackIndex * 9 + 1;
 
-    // 4 вертикальные металлические стойки
     const postGeo = new THREE.BoxGeometry(0.06, height, 0.06);
     const px = width / 2 - 0.03;
     const pz = depth / 2 - 0.03;
@@ -354,7 +488,6 @@
       rackGroup.add(post);
     });
 
-    // 4 горизонтальные полки (3 яруса для коробок + крыша)
     const shelfLevels = [0.25, 0.9, 1.55, 2.2];
     const shelfGeo = new THREE.BoxGeometry(width, 0.04, depth);
     shelfLevels.forEach(sy => {
@@ -363,7 +496,6 @@
       rackGroup.add(shelf);
     });
 
-    // Табличка с номером стеллажа сверху
     const signCanvas = document.createElement('canvas');
     signCanvas.width = 512;
     signCanvas.height = 96;
@@ -381,10 +513,9 @@
     signMesh.position.set(0, height + 0.16, depth / 2);
     rackGroup.add(signMesh);
 
-    // 9 коробок (3 столбца слева направо, 3 ряда сверху вниз)
     const boxGeo = new THREE.BoxGeometry(0.54, 0.50, 0.52);
     const colOffsets = [-0.66, 0, 0.66];
-    const rowY = [1.82, 1.17, 0.52]; // Верхний, средний, нижний ярус
+    const rowY = [1.82, 1.17, 0.52];
 
     for (let col = 0; col < 3; col++) {
       for (let row = 0; row < 3; row++) {
@@ -403,16 +534,15 @@
     scene.add(rackGroup);
   }
 
-  // --- РАССТАНОВКА 6 СТЕЛЛАЖЕЙ БУКВОЙ «П» ---
-  // Центральная стена (смотрят на игрока, +Z): Стеллаж №3 (19-27) слева, №4 (28-36) справа
+  // Центральная стена (19-36)
   buildRack(2, -1.15, -2.6, 0);
   buildRack(3,  1.15, -2.6, 0);
 
-  // Левая стена (смотрят вправо, +X): №2 (10-18) ближе к центру, №1 (1-9) ближе ко входу
+  // Левая стена (1-18)
   buildRack(1, -2.6, -1.15, Math.PI / 2);
   buildRack(0, -2.6,  1.15, Math.PI / 2);
 
-  // Правая стена (смотрят влево, -X): №5 (37-45) ближе к центру, №6 (46-54) ближе ко входу
+  // Правая стена (37-54)
   buildRack(4,  2.6, -1.15, -Math.PI / 2);
   buildRack(5,  2.6,  1.15, -Math.PI / 2);
 
@@ -424,7 +554,7 @@
   let bestTime = null;
   let hoveredBox = null;
 
-  const projectiles = []; // Летающие посылки при броске
+  const projectiles = [];
 
   function pickNextTarget() {
     let next;
@@ -456,7 +586,6 @@
   function throwItem() {
     if (!hoveredBox) return;
 
-    // Визуальный бросок маленького пакета от камеры к коробке
     const targetPos = new THREE.Vector3();
     hoveredBox.getWorldPosition(targetPos);
 
@@ -475,7 +604,6 @@
       progress: 0
     });
 
-    // Проверка попадания
     const hitNum = hoveredBox.userData.num;
     if (hitNum === targetNum) {
       const elapsed = (performance.now() - startTime) / 1000;
@@ -499,14 +627,14 @@
   function toggleBlind(e) {
     if (e) e.stopPropagation();
     blindMode = !blindMode;
-    document.getElementById('blindToggle').textContent = `Номера на коробках: ${blindMode ? 'СКРЫТЫ' : 'ВКЛ'} (B)`;
+    document.getElementById('blindToggle').textContent = `Номера: ${blindMode ? 'СКРЫТЫ' : 'ВКЛ'}`;
     boxMeshes.forEach(box => {
       box.material.map = createBoxTexture(box.userData.num, blindMode, 'normal');
       box.material.needsUpdate = true;
     });
   }
 
-  // --- УПРАВЛЕНИЕ НА ПК (PointerLock + WASD) ---
+  // --- УПРАВЛЕНИЕ НА ПК ---
   const overlay = document.getElementById('overlay');
   const startBtn = document.getElementById('startBtn');
   let isPointerLocked = false;
@@ -546,60 +674,113 @@
   });
   document.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-  // --- СЕНСОРНОЕ УПРАВЛЕНИЕ ДЛЯ ТЕЛЕФОНА ---
+  // --- МУЛЬТИТАЧ-УПРАВЛЕНИЕ ДЛЯ ТЕЛЕФОНА (независимые пальцы для ходьбы и обзора) ---
   let joyVec = { x: 0, y: 0 };
+  let joyTouchId = null;
+  let lookTouchId = null;
+  let lastTouchX = 0;
+  let lastTouchY = 0;
+
   const joyZone = document.getElementById('joystickZone');
   const joyKnob = document.getElementById('joystickKnob');
 
+  joyZone.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (joyTouchId !== null) return;
+    const touch = e.changedTouches[0];
+    joyTouchId = touch.identifier;
+    updateJoystick(touch);
+  }, { passive: false });
+
   joyZone.addEventListener('touchmove', (e) => {
     e.preventDefault();
-    const touch = e.targetTouches[0];
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) {
+        updateJoystick(e.changedTouches[i]);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  function resetJoystick(e) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) {
+        joyTouchId = null;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+        joyVec = { x: 0, y: 0 };
+        break;
+      }
+    }
+  }
+  joyZone.addEventListener('touchend', resetJoystick);
+  joyZone.addEventListener('touchcancel', resetJoystick);
+
+  function updateJoystick(touch) {
     const rect = joyZone.getBoundingClientRect();
+    const maxRadius = rect.width * 0.35;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     let dx = touch.clientX - cx;
     let dy = touch.clientY - cy;
-    const dist = Math.min(Math.hypot(dx, dy), 40);
+    const dist = Math.min(Math.hypot(dx, dy), maxRadius);
     const angle = Math.atan2(dy, dx);
     joyKnob.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
-    joyVec.x = (Math.cos(angle) * dist) / 40;
-    joyVec.y = (Math.sin(angle) * dist) / 40;
+    joyVec.x = (Math.cos(angle) * dist) / maxRadius;
+    joyVec.y = (Math.sin(angle) * dist) / maxRadius;
+  }
+
+  renderer.domElement.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (lookTouchId === null && t.identifier !== joyTouchId) {
+        lookTouchId = t.identifier;
+        lastTouchX = t.clientX;
+        lastTouchY = t.clientY;
+        break;
+      }
+    }
   }, { passive: false });
 
-  joyZone.addEventListener('touchend', () => {
-    joyKnob.style.transform = 'translate(0px, 0px)';
-    joyVec = { x: 0, y: 0 };
-  });
-
-  let lastTouchX = null, lastTouchY = null;
-  renderer.domElement.addEventListener('touchstart', (e) => {
-    const t = e.changedTouches[0];
-    lastTouchX = t.clientX;
-    lastTouchY = t.clientY;
-  });
   renderer.domElement.addEventListener('touchmove', (e) => {
-    const t = e.changedTouches[0];
-    if (lastTouchX !== null) {
-      camera.rotation.y -= (t.clientX - lastTouchX) * 0.005;
-      camera.rotation.x -= (t.clientY - lastTouchY) * 0.005;
-      camera.rotation.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, camera.rotation.x));
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === lookTouchId) {
+        camera.rotation.y -= (t.clientX - lastTouchX) * 0.0045;
+        camera.rotation.x -= (t.clientY - lastTouchY) * 0.0045;
+        camera.rotation.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, camera.rotation.x));
+        lastTouchX = t.clientX;
+        lastTouchY = t.clientY;
+        break;
+      }
     }
-    lastTouchX = t.clientX;
-    lastTouchY = t.clientY;
-  });
+  }, { passive: false });
+
+  function resetLook(e) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === lookTouchId) {
+        lookTouchId = null;
+        break;
+      }
+    }
+  }
+  renderer.domElement.addEventListener('touchend', resetLook);
+  renderer.domElement.addEventListener('touchcancel', resetLook);
 
   document.getElementById('throwBtnMobile').addEventListener('touchstart', (e) => {
     e.preventDefault();
+    e.stopPropagation();
     throwItem();
-  });
+  }, { passive: false });
 
-  // --- RAYCASTER (ОПРЕДЕЛЕНИЕ КОРОБКИ В ПРИЦЕЛЕ) ---
+  // --- RAYCASTER ---
   const raycaster = new THREE.Raycaster();
   const centerScreen = new THREE.Vector2(0, 0);
   const crosshair = document.getElementById('crosshair');
   const hoverHint = document.getElementById('hoverHint');
 
-  // --- ОСНОВНОЙ ИГРОВОЙ ЦИКЛ ---
+  // --- ИГРОВОЙ ЦИКЛ ---
   let prevFrameTime = performance.now();
   pickNextTarget();
 
@@ -610,13 +791,11 @@
     const dt = Math.min((now - prevFrameTime) / 1000, 0.1);
     prevFrameTime = now;
 
-    // Обновление таймера текущей коробки
     if (overlay.style.display === 'none') {
       const curElapsed = (now - startTime) / 1000;
       document.getElementById('timeText').textContent = `${curElapsed.toFixed(2)} с`;
     }
 
-    // Движение игрока внутри квадрата
     const speed = 3.8 * dt;
     const forward = new THREE.Vector3(-Math.sin(camera.rotation.y), 0, -Math.cos(camera.rotation.y));
     const right = new THREE.Vector3(Math.cos(camera.rotation.y), 0, -Math.sin(camera.rotation.y));
@@ -629,11 +808,9 @@
     if (joyVec.y !== 0) camera.position.addScaledVector(forward, -joyVec.y * speed);
     if (joyVec.x !== 0) camera.position.addScaledVector(right, joyVec.x * speed);
 
-    // Ограничиваем зону ходьбы, чтобы игрок не проходил сквозь стеллажи
     camera.position.x = Math.max(-1.85, Math.min(1.85, camera.position.x));
     camera.position.z = Math.max(-1.85, Math.min(3.2, camera.position.z));
 
-    // Проверка наведения прицела на коробки
     raycaster.setFromCamera(centerScreen, camera);
     const hits = raycaster.intersectObjects(boxMeshes);
 
@@ -648,16 +825,15 @@
       hoverHint.style.display = 'none';
     }
 
-    // Анимация полета посылки
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
-      p.progress += dt * 7; // скорость полета
+      p.progress += dt * 7;
       if (p.progress >= 1) {
         scene.remove(p.mesh);
         projectiles.splice(i, 1);
       } else {
         p.mesh.position.lerpVectors(p.start, p.end, p.progress);
-        p.mesh.position.y += Math.sin(p.progress * Math.PI) * 0.25; // легкая дуга броска
+        p.mesh.position.y += Math.sin(p.progress * Math.PI) * 0.25;
         p.mesh.rotation.x += 0.2;
         p.mesh.rotation.y += 0.2;
       }
@@ -666,10 +842,9 @@
     renderer.render(scene, camera);
   }
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+  window.addEventListener('resize', updateCameraFOV);
+  window.addEventListener('orientationchange', () => {
+    setTimeout(updateCameraFOV, 150);
   });
 
   animate();
